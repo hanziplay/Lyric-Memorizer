@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StageReady — Lyric Memorizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --bg2: #16161a;
+    --bg3: #1e1e24;
+    --surface: #242430;
+    --surface2: #2e2e3e;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0eeea;
+    --text2: #9b99a8;
+    --text3: #5c5a6a;
+    --accent: #c8a96e;
+    --accent2: #e8c98a;
+    --accent-dim: rgba(200,169,110,0.15);
+    --green: #5cba8a;
+    --green-dim: rgba(92,186,138,0.15);
+    --red: #e07070;
+    --red-dim: rgba(224,112,112,0.15);
+    --blue: #7ba7d4;
+    --blue-dim: rgba(123,167,212,0.15);
+    --purple: #a888d4;
+    --r: 8px;
+    --r2: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; flex-direction: column; min-height: 100vh; }
+  .screen.active { display: flex; }
+
+  /* ── HOME ── */
+  #home {
+    background: var(--bg);
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    gap: 0;
+  }
+
+  .home-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.1s forwards;
+  }
+
+  .home-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 400;
+    line-height: 1.15;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.25s forwards;
+  }
+
+  .home-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .home-sub {
+    font-size: 14px;
+    color: var(--text2);
+    text-align: center;
+    margin-bottom: 2.5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.4s forwards;
+  }
+
+  .lang-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.55s forwards;
+  }
+
+  .lang-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 4px 12px;
+    border-radius: 100px;
+    border: 0.5px solid var(--border2);
+    color: var(--text2);
+    background: var(--bg3);
+  }
+
+  .song-list-wrap {
+    width: 100%;
+    max-width: 560px;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.65s forwards;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
+    padding-left: 4px;
+  }
+
+  .song-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r2);
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .song-card:hover {
+    border-color: var(--border2);
+    background: var(--bg3);
+    transform: translateY(-1px);
+  }
+
+  .song-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+    border-radius: 3px 0 0 3px;
+  }
+
+  .song-card:hover::before { opacity: 1; }
+
+  .song-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    background: var(--accent-dim);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .song-info { flex: 1; min-width: 0; }
+  .song-title { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  .song-lang {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 100px;
+    border: 0.5px solid var(--border2);
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  .song-mastery {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--green);
+  }
+
+  .add-song-btn {
+    width: 100%;
+    background: transparent;
+    border: 0.5px dashed var(--border2);
+    border-radius: var(--r2);
+    padding: 1rem;
+    color: var(--text3);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .add-song-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--r2);
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+  }
+
+  .close-btn {
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    font-size: 20px;
+    cursor: pointer;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .close-btn:hover { color: var(--text); background: var(--surface); }
+
+  /* ── FORM ELEMENTS ── */
+  label.field-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 6px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--bg3);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--r);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 1rem;
+  }
+
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  select option { background: var(--bg3); }
+
+  textarea { resize: vertical; min-height: 140px; line-height: 1.7; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: var(--r);
+    border: 0.5px solid var(--border2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a1200;
+  }
+
+  .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+  }
+
+  .btn-ghost:hover { background: var(--surface); color: var(--text); }
+
+  .btn-danger {
+    background: transparent;
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .btn-danger:hover { background: var(--red-dim); }
+
+  .row { display: flex; gap: 8px; }
+
+  /* ── PRACTICE SCREEN ── */
+  #practice {
+    background: var(--bg);
+  }
+
+  .practice-header {
+    background: var(--bg2);
+    border-bottom: 0.5px solid var(--border);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .back-btn {
+    background: transparent;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--r);
+    color: var(--text2);
+    padding: 7px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+
+  .back-btn:hover { color: var(--text); border-color: var(--border2); background: var(--surface); }
+
+  .practice-song-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 400;
+    flex: 1;
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg3);
+    border-radius: var(--r);
+    padding: 3px;
+  }
+
+  .mode-tab {
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .mode-tab.active {
+    background: var(--surface2);
+    color: var(--accent);
+  }
+
+  /* ── AUDIO BAR ── */
+  .audio-bar {
+    background: var(--bg2);
+    border-bottom: 0.5px solid var(--border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .audio-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  .audio-file-btn {
+    background: var(--bg3);
+    border: 0.5px dashed var(--border2);
+    border-radius: var(--r);
+    padding: 6px 12px;
+    color: var(--text2);
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+  }
+
+  .audio-file-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .audio-controls {
+    display: flex; align-items: center; gap: 8px; flex: 1;
+  }
+
+  .play-btn {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 0.5px solid var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+
+  .play-btn:hover { background: var(--accent); color: #1a1200; }
+
+  .audio-progress {
+    flex: 1;
+    height: 3px;
+    background: var(--surface);
+    border-radius: 3px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .audio-progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    width: 0%;
+    pointer-events: none;
+  }
+
+  .audio-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  .rec-btn {
+    background: var(--red-dim);
+    border: 0.5px solid var(--red);
+    border-radius: var(--r);
+    color: var(--red);
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    padding: 6px 12px;
+    display: flex; align-items: center; gap: 6px;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+
+  .rec-btn:hover { background: rgba(224,112,112,0.25); }
+  .rec-btn.recording { animation: pulse-red 1s infinite; }
+
+  @keyframes pulse-red {
+    0%, 100% { background: var(--red-dim); }
+    50% { background: rgba(224,112,112,0.3); }
+  }
+
+  /* ── LYRICS AREA ── */
+  .lyrics-area {
+    flex: 1;
+    padding: 1.5rem;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .blank-level-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg2);
+    border-radius: var(--r);
+    border: 0.5px solid var(--border);
+  }
+
+  .blank-level-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  .blank-slider {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+
+  .blank-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    width: 36px;
+    text-align: right;
+  }
+
+  /* ── LINE-BY-LINE MODE ── */
+  .lyric-line {
+    padding: 0.6rem 0;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-radius: 4px;
+    padding-left: 8px;
+  }
+
+  .lyric-line:hover { background: var(--bg2); }
+
+  .line-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    width: 20px;
+    flex-shrink: 0;
+    padding-top: 3px;
+    text-align: right;
+  }
+
+  .line-text {
+    flex: 1;
+    font-size: 16px;
+    line-height: 1.7;
+    letter-spacing: 0.01em;
+  }
+
+  .line-text.hidden-line {
+    background: var(--surface);
+    border-radius: 4px;
+    color: transparent;
+    user-select: none;
+  }
+
+  .line-text.revealed { color: var(--text); background: transparent; }
+
+  .line-status {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+
+  .line-status.known { background: var(--green-dim); color: var(--green); }
+  .line-status.unknown { background: var(--red-dim); color: var(--red); }
+
+  /* ── FILL-IN-BLANK MODE ── */
+  .blank-word {
+    display: inline-block;
+    background: var(--accent-dim);
+    border: 0.5px solid var(--accent);
+    border-radius: 4px;
+    min-width: 60px;
+    height: 1.4em;
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+
+  .blank-word:hover { background: rgba(200,169,110,0.25); }
+  .blank-word.revealed { background: var(--green-dim); border-color: var(--green); color: var(--green); padding: 0 4px; }
+  .blank-word.wrong { background: var(--red-dim); border-color: var(--red); }
+
+  .blank-input-row {
+    display: flex; gap: 8px; margin-top: 1rem; align-items: center;
+  }
+
+  .blank-input-row input {
+    flex: 1; margin: 0;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── PERFORMANCE MODE ── */
+  #perf-mode {
+    background: #000;
+    color: #fff;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+    min-height: 100vh;
+    flex-direction: column;
+  }
+
+  .perf-song-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.6);
+    font-style: italic;
+    margin-bottom: 3rem;
+    letter-spacing: 0.05em;
+  }
+
+  .perf-prompt {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    color: rgba(255,255,255,0.95);
+    margin-bottom: 2rem;
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  .perf-line {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.1em;
+    margin-bottom: 1.5rem;
+  }
+
+  .perf-input {
+    width: 100%;
+    max-width: 600px;
+    background: rgba(255,255,255,0.05);
+    border: 0.5px solid rgba(255,255,255,0.1);
+    border-radius: var(--r);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.1rem;
+    padding: 14px 16px;
+    outline: none;
+    text-align: center;
+    transition: border-color 0.2s;
+    margin-bottom: 1rem;
+  }
+
+  .perf-input:focus { border-color: rgba(200,169,110,0.5); }
+  .perf-input.correct { border-color: var(--green); color: var(--green); }
+  .perf-input.incorrect { border-color: var(--red); color: var(--red); }
+
+  .perf-feedback {
+    font-size: 14px;
+    color: rgba(255,255,255,0.75);
+    min-height: 1.5em;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .perf-controls {
+    display: flex; gap: 8px; margin-top: 2rem; justify-content: center;
+  }
+
+  .perf-btn {
+    background: rgba(255,255,255,0.08);
+    border: 0.5px solid rgba(255,255,255,0.25);
+    border-radius: var(--r);
+    color: rgba(255,255,255,0.85);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .perf-btn:hover { color: #fff; border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.12); }
+
+  .perf-btn.gold {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .perf-progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+
+  .perf-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    position: fixed;
+    top: 16px; right: 16px;
+  }
+
+  .exit-perf {
+    position: fixed;
+    top: 12px; left: 12px;
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 20px;
+    cursor: pointer;
+    transition: color 0.15s;
+    padding: 6px;
+  }
+
+  .exit-perf:hover { color: rgba(255,255,255,0.9); }
+
+  /* ── RESULTS ── */
+  .results-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .results-score-ring {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    border: 3px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    margin-bottom: 1.5rem;
+  }
+
+  .results-score-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: var(--accent);
+  }
+
+  .results-score-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+  }
+
+  .results-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .results-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 2rem;
+  }
+
+  /* ── MASTERY DOTS ── */
+  .mastery-row {
+    display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 1rem;
+  }
+
+  .mastery-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--surface);
+  }
+
+  .mastery-dot.green { background: var(--green); }
+  .mastery-dot.red { background: var(--red); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 4px; }
+
+  /* Audio hidden */
+  audio { display: none; }
+
+  .practice-bottom-bar {
+    background: var(--bg2);
+    border-top: 0.5px solid var(--border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .check-all-btn {
+    background: var(--green-dim);
+    border: 0.5px solid var(--green);
+    border-radius: var(--r);
+    color: var(--green);
+    padding: 7px 14px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .check-all-btn:hover { background: rgba(92,186,138,0.25); }
+
+  .edit-song-btn {
+    background: transparent;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--r);
+    color: var(--text3);
+    font-size: 14px;
+    width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+
+  .edit-song-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* ── TYPE BLANKS MODE ── */
+  .type-line {
+    padding: 0.5rem 0;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 16px;
+    line-height: 2.2;
+  }
+
+  .type-line-text {
+    flex: 1;
+    line-height: 2.2;
+  }
+
+  .type-blank-input {
+    display: inline-block;
+    background: var(--bg3);
+    border: 0.5px solid var(--accent);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 1px 6px;
+    outline: none;
+    vertical-align: middle;
+    margin: 0 2px;
+    transition: border-color 0.15s, background 0.15s;
+    text-align: center;
+    margin-bottom: 0;
+  }
+
+  .type-blank-input:focus {
+    border-color: var(--accent2);
+    background: var(--surface);
+  }
+
+  .type-blank-input.checked-correct {
+    border-color: var(--green);
+    background: var(--green-dim);
+    color: var(--green);
+  }
+
+  .type-blank-input.checked-wrong {
+    border-color: var(--red);
+    background: var(--red-dim);
+    color: var(--red);
+  }
+
+  .type-blank-input.checked-typing {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--text);
+  }
+
+  /* ── WORD SELECTOR ── */
+  .selectable-word {
+    display: inline-block;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    border: 0.5px solid transparent;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    line-height: 2.2;
+    user-select: none;
+  }
+
+  .selectable-word:hover {
+    background: var(--surface);
+    border-color: var(--border2);
+  }
+
+  .selectable-word.word-blanked {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .selectable-word.word-blanked:hover {
+    background: rgba(200,169,110,0.25);
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ HOME SCREEN ══ -->
+<div id="home" class="screen active">
+  <div class="home-eyebrow">Stage-Ready Practice</div>
+  <h1 class="home-title"><em>Lyric</em> Memorizer</h1>
+  <p class="home-sub">Build muscle memory until the mic is the only thing in your hands.</p>
+  <div class="lang-chips">
+    <span class="lang-chip">English</span>
+    <span class="lang-chip">中文</span>
+    <span class="lang-chip">台語</span>
+    <span class="lang-chip">魯凱語</span>
+    <span class="lang-chip">+ more</span>
+  </div>
+  <div class="song-list-wrap">
+    <div class="section-label">Your Songs</div>
+    <div id="song-list"></div>
+    <button class="add-song-btn" onclick="openAddModal()">＋ Add a song</button>
+  </div>
+</div>
+
+<!-- ══ PRACTICE SCREEN ══ -->
+<div id="practice" class="screen">
+  <div class="practice-header">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="practice-song-title" id="prac-title">Song Title</div>
+    <button class="back-btn" onclick="openEditModal(currentSongIndex)" style="margin-right:8px">✎ Edit</button>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tab-read" onclick="setMode('read')">Read</button>
+      <button class="mode-tab" id="tab-blank" onclick="setMode('blank')">Fill Blanks</button>
+      <button class="mode-tab" id="tab-type" onclick="setMode('type')">Type Blanks</button>
+      <button class="mode-tab" id="tab-perf" onclick="startPerformanceMode()">▶ Perform</button>
+    </div>
+  </div>
+
+  <div class="audio-bar">
+    <span class="audio-label">Audio</span>
+    <label class="audio-file-btn" for="audio-file-input">⇑ Upload</label>
+    <input type="file" id="audio-file-input" accept="audio/*" style="display:none" onchange="loadAudioFile(this)">
+    <div class="audio-controls" id="audio-controls" style="display:none">
+      <button class="play-btn" id="play-btn" onclick="togglePlay()">▶</button>
+      <div class="audio-progress" id="audio-progress" onclick="seekAudio(event)">
+        <div class="audio-progress-fill" id="audio-fill"></div>
+      </div>
+      <span class="audio-time" id="audio-time">0:00</span>
+    </div>
+    <button class="rec-btn" id="rec-btn" onclick="toggleRecording()">⏺ Record</button>
+  </div>
+
+  <audio id="audio-player"></audio>
+
+  <!-- Read mode -->
+  <div class="lyrics-area" id="mode-read">
+    <div class="blank-level-bar" id="section-picker-bar" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <span class="blank-level-label" style="white-space:nowrap">Focus section</span>
+      <span style="font-size:12px;color:var(--text2)">Lines</span>
+      <input type="number" id="section-start-input" min="1" value="1"
+        style="width:58px;margin:0;padding:5px 8px;font-size:13px;font-family:'DM Mono',monospace;text-align:center"
+        oninput="onSectionInput()" title="Start line">
+      <span style="font-size:12px;color:var(--text3)">to</span>
+      <input type="number" id="section-end-input" min="1" value="1"
+        style="width:58px;margin:0;padding:5px 8px;font-size:13px;font-family:'DM Mono',monospace;text-align:center"
+        oninput="onSectionInput()" title="End line">
+      <button onclick="setSectionAll()" style="background:transparent;border:0.5px solid var(--border2);border-radius:var(--r);color:var(--text3);font-size:12px;padding:4px 10px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:color 0.15s,border-color 0.15s" onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'" onmouseout="this.style.color='var(--text3)';this.style.borderColor='var(--border2)'">Full song</button>
+      <span id="section-line-count" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);margin-left:4px"></span>
+    </div>
+    <div id="lyric-lines-read"></div>
+  </div>
+
+  <!-- Blank mode -->
+  <div class="lyrics-area" id="mode-blank" style="display:none">
+    <div class="blank-level-bar">
+      <span class="blank-level-label">Blanks</span>
+      <input type="range" class="blank-slider" min="10" max="90" value="30" step="10" id="blank-slider" oninput="updateBlanks()">
+      <span class="blank-pct" id="blank-pct">30%</span>
+    </div>
+    <div id="lyric-lines-blank"></div>
+  </div>
+
+  <!-- Type Blanks mode -->
+  <div class="lyrics-area" id="mode-type" style="display:none">
+    <!-- Phase 1: word selection -->
+    <div id="type-select-phase">
+      <div class="blank-level-bar" style="flex-wrap:wrap;gap:8px">
+        <span class="blank-level-label" style="color:var(--accent)">Step 1</span>
+        <span style="font-size:13px;color:var(--text2);flex:1">Tap words to mark them as blanks</span>
+        <button onclick="typeSelectAll()" style="background:transparent;border:0.5px solid var(--border2);border-radius:var(--r);color:var(--text3);font-size:12px;padding:4px 10px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap">All</button>
+        <button onclick="typeSelectNone()" style="background:transparent;border:0.5px solid var(--border2);border-radius:var(--r);color:var(--text3);font-size:12px;padding:4px 10px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap">None</button>
+        <button onclick="startTypePractice()" id="type-start-btn" style="background:var(--accent);border:0.5px solid var(--accent);border-radius:var(--r);color:#1a1200;font-size:12px;padding:4px 14px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;white-space:nowrap">Practice →</button>
+      </div>
+      <div id="lyric-words-select"></div>
+    </div>
+    <!-- Phase 2: typing practice -->
+    <div id="type-practice-phase" style="display:none">
+      <div class="blank-level-bar" style="flex-wrap:wrap;gap:8px">
+        <span class="blank-level-label" style="color:var(--accent)">Step 2</span>
+        <span style="font-size:13px;color:var(--text2);flex:1">Type the blanked words</span>
+        <button onclick="checkAllTyped()" style="background:var(--accent-dim);border:0.5px solid var(--accent);border-radius:var(--r);color:var(--accent);font-size:12px;padding:4px 10px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap">Check all</button>
+        <button onclick="backToSelect()" style="background:transparent;border:0.5px solid var(--border2);border-radius:var(--r);color:var(--text3);font-size:12px;padding:4px 10px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap">← Edit blanks</button>
+      </div>
+      <div id="type-score-bar" style="display:none;margin-bottom:1rem;padding:0.6rem 1rem;background:var(--bg2);border-radius:var(--r);border:0.5px solid var(--border);font-family:'DM Mono',monospace;font-size:13px;color:var(--text2)"></div>
+      <div id="lyric-lines-type"></div>
+    </div>
+  </div>
+
+  <div class="practice-bottom-bar">
+    <span class="progress-label" id="progress-label">Click lines you know ✓</span>
+    <button class="check-all-btn" onclick="markAllKnown()">Mark all known</button>
+  </div>
+</div>
+
+<!-- ══ PERFORMANCE MODE ══ -->
+<div id="perf-mode" class="screen">
+  <div class="perf-progress-bar" id="perf-bar"></div>
+  <button class="exit-perf" onclick="exitPerf()">✕</button>
+  <div class="perf-score" id="perf-score">0 / 0</div>
+  <div class="perf-song-name" id="perf-song-name">—</div>
+  <div class="perf-prompt" id="perf-prompt">What comes next?</div>
+  <div class="perf-line" id="perf-cue">LINE CUE</div>
+  <input class="perf-input" id="perf-input" type="text" placeholder="type the next line…" onkeydown="perfKeydown(event)" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div class="perf-feedback" id="perf-feedback"></div>
+  <div id="perf-diff" style="display:none;max-width:600px;width:100%;margin:0.5rem auto 0;font-family:'DM Mono',monospace;font-size:14px;line-height:2;text-align:left;background:rgba(255,255,255,0.04);border-radius:8px;padding:0.75rem 1rem;border:0.5px solid rgba(255,255,255,0.08)"></div>
+  <div class="perf-controls">
+    <button class="perf-btn" onclick="perfSkip()">Skip ›</button>
+    <button class="perf-btn" onclick="perfReveal()">Reveal</button>
+    <button class="perf-btn gold" onclick="perfNext()">Next ↵</button>
+  </div>
+</div>
+
+<!-- ══ RESULTS SCREEN ══ -->
+<div id="results" class="screen">
+  <div class="results-wrap">
+    <div class="results-score-ring">
+      <div class="results-score-num" id="res-score">0%</div>
+      <div class="results-score-label">accurate</div>
+    </div>
+    <div class="results-title" id="res-title">Session Complete</div>
+    <div class="results-sub" id="res-sub"></div>
+    <div class="mastery-row" id="mastery-dots"></div>
+    <div style="display:flex;gap:8px;margin-top:2rem">
+      <button class="btn btn-ghost" onclick="goHome()">← Songs</button>
+      <button class="btn btn-primary" onclick="retryPerf()">Try again</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADD / EDIT SONG MODAL ══ -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add a Song</div>
+      <button class="close-btn" onclick="closeAddModal()">✕</button>
+    </div>
+    <label class="field-label">Song title</label>
+    <input type="text" id="new-title" placeholder="e.g. 甜蜜蜜">
+    <label class="field-label">Artist (optional)</label>
+    <input type="text" id="new-artist" placeholder="e.g. Teresa Teng">
+    <label class="field-label">Language</label>
+    <select id="new-lang">
+      <option value="中文">中文 (Mandarin)</option>
+      <option value="English">English</option>
+      <option value="台語">台語 (Taiwanese)</option>
+      <option value="魯凱語">魯凱語 (Rukai)</option>
+      <option value="排灣語">排灣語 (Paiwan)</option>
+      <option value="布農語">布農語 (Bunun)</option>
+      <option value="Other">Other</option>
+    </select>
+    <label class="field-label">Emoji / icon (optional)</label>
+    <input type="text" id="new-emoji" placeholder="🎵" style="max-width:80px">
+    <label class="field-label">Lyrics (one line per line)</label>
+    <textarea id="new-lyrics" placeholder="Paste or type your lyrics here…&#10;Each line = one lyric line"></textarea>
+    <div class="row">
+      <button class="btn btn-danger" id="delete-btn" onclick="deleteSong()" style="display:none">Delete</button>
+      <div style="display:flex;gap:8px;flex:1;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSong()">Save Song</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let songs = JSON.parse(localStorage.getItem('lyric-songs') || '[]');
+let currentSong = null;
+let currentMode = 'read';
+let lineKnown = {};
+
+// Performance state
+let perfLines = [];
+let perfIndex = 0;
+let perfCorrect = 0;
+let perfTotal = 0;
+let perfRevealed = false;
+let perfRetypeMode = false; // waiting for user to retype the correct answer
+let perfRetypeAnswer = '';
+let perfLineOffset = 0;
+let currentSongIndex = null;
+
+// Section focus state (0-based indices, inclusive)
+let sectionStart = 0;
+let sectionEnd = 0; // will be set to lyrics.length - 1 on song open
+
+function getSectionLines() {
+  if (!currentSong) return [];
+  return currentSong.lyrics.slice(sectionStart, sectionEnd + 1);
+}
+
+function getSectionOffset() {
+  return sectionStart;
+}
+
+// Audio & recording
+let mediaRecorder = null;
+let recordedChunks = [];
+let isRecording = false;
+
+// ── SAVE / LOAD ──
+function save() {
+  localStorage.setItem('lyric-songs', JSON.stringify(songs));
+}
+
+// ── RENDER HOME ──
+function renderHome() {
+  const list = document.getElementById('song-list');
+  if (songs.length === 0) {
+    list.innerHTML = `<div style="text-align:center;padding:2rem;color:var(--text3);font-size:14px">No songs yet. Add your first one ↓</div>`;
+    return;
+  }
+  list.innerHTML = songs.map((s, i) => {
+    const mastery = s.mastery || 0;
+    const masteryColor = mastery >= 80 ? 'var(--green)' : mastery >= 50 ? 'var(--accent)' : 'var(--text3)';
+    return `<div class="song-card" onclick="openSong(${i})">
+      <div class="song-icon">${s.emoji || '🎵'}</div>
+      <div class="song-info">
+        <div class="song-title">${s.title}</div>
+        <div class="song-meta">${s.artist || '—'} · ${(s.lyrics||[]).length} lines</div>
+      </div>
+      <span class="song-lang">${s.lang}</span>
+      ${mastery > 0 ? `<span class="song-mastery" style="color:${masteryColor}">${mastery}%</span>` : ''}
+      <button class="edit-song-btn" onclick="event.stopPropagation(); openEditModal(${i})" title="Edit song">✎</button>
+    </div>`;
+  }).join('');
+}
+
+// ── MODAL ──
+let editingIndex = null;
+
+function openAddModal() {
+  editingIndex = null;
+  document.getElementById('modal-title').textContent = 'Add a Song';
+  document.getElementById('delete-btn').style.display = 'none';
+  document.getElementById('new-title').value = '';
+  document.getElementById('new-artist').value = '';
+  document.getElementById('new-lyrics').value = '';
+  document.getElementById('new-emoji').value = '';
+  document.getElementById('new-lang').value = '中文';
+  document.getElementById('add-modal').classList.add('open');
+  document.getElementById('new-title').focus();
+}
+
+function openEditModal(i) {
+  editingIndex = i;
+  const s = songs[i];
+  document.getElementById('modal-title').textContent = 'Edit Song';
+  document.getElementById('delete-btn').style.display = 'inline-flex';
+  document.getElementById('new-title').value = s.title || '';
+  document.getElementById('new-artist').value = s.artist || '';
+  document.getElementById('new-emoji').value = s.emoji || '';
+  document.getElementById('new-lang').value = s.lang || '中文';
+  document.getElementById('new-lyrics').value = (s.lyrics || []).join('\n');
+  document.getElementById('add-modal').classList.add('open');
+  document.getElementById('new-title').focus();
+}
+
+function closeAddModal() {
+  document.getElementById('add-modal').classList.remove('open');
+  editingIndex = null;
+}
+
+function saveSong() {
+  const title = document.getElementById('new-title').value.trim();
+  const lyrics = document.getElementById('new-lyrics').value.trim();
+  if (!title || !lyrics) { alert('Please add a title and lyrics.'); return; }
+  const lines = lyrics.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  if (editingIndex !== null) {
+    const existing = songs[editingIndex];
+    songs[editingIndex] = {
+      ...existing,
+      title,
+      artist: document.getElementById('new-artist').value.trim(),
+      lang: document.getElementById('new-lang').value,
+      emoji: document.getElementById('new-emoji').value.trim() || '🎵',
+      lyrics: lines,
+    };
+    if (currentSong && currentSongIndex === editingIndex) {
+      currentSong = songs[editingIndex];
+      document.getElementById('prac-title').textContent = currentSong.title;
+      if (currentMode === 'read') renderReadMode();
+      else if (currentMode === 'blank') renderBlankMode();
+    }
+  } else {
+    songs.push({
+      title,
+      artist: document.getElementById('new-artist').value.trim(),
+      lang: document.getElementById('new-lang').value,
+      emoji: document.getElementById('new-emoji').value.trim() || '🎵',
+      lyrics: lines,
+      mastery: 0,
+      lineKnown: {}
+    });
+  }
+  save();
+  closeAddModal();
+  renderHome();
+}
+
+function deleteSong() {
+  if (editingIndex === null) return;
+  const s = songs[editingIndex];
+  if (!confirm(`Delete "${s.title}"? This cannot be undone.`)) return;
+  songs.splice(editingIndex, 1);
+  save();
+  closeAddModal();
+  if (currentSongIndex === editingIndex) {
+    currentSong = null;
+    currentSongIndex = null;
+    showScreen('home');
+  }
+  renderHome();
+}
+
+// ── OPEN SONG ──
+function openSong(i) {
+  currentSongIndex = i;
+  currentSong = songs[i];
+  lineKnown = currentSong.lineKnown || {};
+  selectedBlanks = {};
+  sectionStart = 0;
+  sectionEnd = Math.max(0, currentSong.lyrics.length - 1);
+  document.getElementById('prac-title').textContent = currentSong.title;
+  document.getElementById('perf-song-name').textContent = currentSong.title;
+  setMode('read');
+  showScreen('practice');
+  renderReadMode();
+}
+
+function goHome() {
+  if (currentSongIndex !== null && currentSong) {
+    songs[currentSongIndex].lineKnown = lineKnown;
+    const known = Object.values(lineKnown).filter(v => v).length;
+    songs[currentSongIndex].mastery = currentSong.lyrics.length > 0
+      ? Math.round((known / currentSong.lyrics.length) * 100) : 0;
+    save();
+  }
+  showScreen('home');
+  renderHome();
+  resetAudio();
+}
+
+// ── SCREENS ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── MODE ──
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('mode-read').style.display = 'none';
+  document.getElementById('mode-blank').style.display = 'none';
+  document.getElementById('mode-type').style.display = 'none';
+  if (mode === 'read') {
+    document.getElementById('tab-read').classList.add('active');
+    document.getElementById('mode-read').style.display = '';
+    renderReadMode();
+  } else if (mode === 'blank') {
+    document.getElementById('tab-blank').classList.add('active');
+    document.getElementById('mode-blank').style.display = '';
+    renderBlankMode();
+  } else if (mode === 'type') {
+    document.getElementById('tab-type').classList.add('active');
+    document.getElementById('mode-type').style.display = '';
+    renderTypeMode();
+  }
+}
+
+// ── SECTION PICKER ──
+function updateSectionPickerUI() {
+  if (!currentSong) return;
+  const total = currentSong.lyrics.length;
+  const startEl = document.getElementById('section-start-input');
+  const endEl = document.getElementById('section-end-input');
+  if (startEl) { startEl.max = total; startEl.value = sectionStart + 1; }
+  if (endEl) { endEl.max = total; endEl.value = sectionEnd + 1; }
+  const count = sectionEnd - sectionStart + 1;
+  const countEl = document.getElementById('section-line-count');
+  if (countEl) countEl.textContent = count === total ? '' : `${count} lines`;
+}
+
+function onSectionInput() {
+  if (!currentSong) return;
+  const total = currentSong.lyrics.length;
+  let s = parseInt(document.getElementById('section-start-input').value) || 1;
+  let e = parseInt(document.getElementById('section-end-input').value) || 1;
+  s = Math.max(1, Math.min(s, total));
+  e = Math.max(s, Math.min(e, total));
+  sectionStart = s - 1;
+  sectionEnd = e - 1;
+  selectedBlanks = {};
+  updateSectionPickerUI();
+  renderReadMode();
+}
+
+function setSectionAll() {
+  if (!currentSong) return;
+  sectionStart = 0;
+  sectionEnd = currentSong.lyrics.length - 1;
+  selectedBlanks = {};
+  updateSectionPickerUI();
+  renderReadMode();
+}
+
+// ── READ MODE ──
+function renderReadMode() {
+  if (!currentSong) return;
+  updateSectionPickerUI();
+  const container = document.getElementById('lyric-lines-read');
+  const lines = getSectionLines();
+  const offset = getSectionOffset();
+  container.innerHTML = lines.map((line, idx) => {
+    const i = idx + offset;
+    const known = lineKnown[i];
+    return `<div class="lyric-line" onclick="toggleKnown(${i})" id="line-${i}">
+      <span class="line-num">${i+1}</span>
+      <span class="line-text">${escapeHtml(line)}</span>
+      <span class="line-status ${known ? 'known' : ''}" id="status-${i}">${known ? '✓' : ''}</span>
+    </div>`;
+  }).join('');
+  updateProgressLabel();
+}
+
+function toggleKnown(i) {
+  lineKnown[i] = !lineKnown[i];
+  const status = document.getElementById(`status-${i}`);
+  if (lineKnown[i]) {
+    status.className = 'line-status known';
+    status.textContent = '✓';
+  } else {
+    status.className = 'line-status';
+    status.textContent = '';
+  }
+  updateProgressLabel();
+}
+
+function markAllKnown() {
+  if (!currentSong) return;
+  getSectionLines().forEach((_, idx) => { lineKnown[idx + getSectionOffset()] = true; });
+  if (currentMode === 'read') renderReadMode();
+  else if (currentMode === 'blank') renderBlankMode();
+  updateProgressLabel();
+}
+
+function updateProgressLabel() {
+  if (!currentSong) return;
+  const lines = getSectionLines();
+  const offset = getSectionOffset();
+  const known = lines.filter((_, idx) => lineKnown[idx + offset]).length;
+  const total = currentSong.lyrics.length;
+  const sectionTotal = lines.length;
+  const suffix = sectionTotal < total ? ` (section of ${total})` : '';
+  document.getElementById('progress-label').textContent = `${known} / ${sectionTotal} lines known${suffix}`;
+}
+
+// ── BLANK MODE ──
+function renderBlankMode() {
+  if (!currentSong) return;
+  const pct = parseInt(document.getElementById('blank-slider').value) / 100;
+  const container = document.getElementById('lyric-lines-blank');
+  const lines = getSectionLines();
+  const offset = getSectionOffset();
+  container.innerHTML = lines.map((line, idx) => {
+    const li = idx + offset;
+    const words = line.split(/\s+/);
+    const numBlanks = Math.max(1, Math.round(words.length * pct));
+    const blankIdxs = new Set();
+    while (blankIdxs.size < Math.min(numBlanks, words.length)) {
+      blankIdxs.add(Math.floor(Math.random() * words.length));
+    }
+    const rendered = words.map((w, wi) => {
+      if (blankIdxs.has(wi)) {
+        const wlen = Math.max(50, w.length * 10);
+        return `<span class="blank-word" style="width:${wlen}px" onclick="revealBlank(this,'${escapeAttr(w)}')" title="click to reveal"></span>`;
+      }
+      return `<span>${escapeHtml(w)}</span>`;
+    }).join(' ');
+    return `<div style="padding:0.5rem 0;border-bottom:0.5px solid var(--border);font-size:16px;line-height:1.9">
+      <span style="color:var(--text3);font-size:10px;font-family:'DM Mono',monospace;margin-right:8px">${li+1}</span>
+      ${rendered}
+    </div>`;
+  }).join('');
+}
+
+function revealBlank(el, word) {
+  el.textContent = word;
+  el.classList.add('revealed');
+  el.style.width = 'auto';
+}
+
+function updateBlanks() {
+  const val = document.getElementById('blank-slider').value;
+  document.getElementById('blank-pct').textContent = val + '%';
+  renderBlankMode();
+}
+
+// ── TYPE BLANKS MODE ──
+let selectedBlanks = {}; // { "li-wi": true }
+
+function renderTypeMode() {
+  if (!currentSong) return;
+  document.getElementById('type-select-phase').style.display = '';
+  document.getElementById('type-practice-phase').style.display = 'none';
+  document.getElementById('type-score-bar').style.display = 'none';
+  renderWordSelector();
+}
+
+function renderWordSelector() {
+  const container = document.getElementById('lyric-words-select');
+  const lines = getSectionLines();
+  const offset = getSectionOffset();
+  container.innerHTML = lines.map((line, idx) => {
+    const li = idx + offset;
+    const words = line.split(/\s+/);
+    const wordSpans = words.map((w, wi) => {
+      const key = `${li}-${wi}`;
+      const selected = selectedBlanks[key];
+      return `<span
+        class="selectable-word ${selected ? 'word-blanked' : ''}"
+        onclick="toggleWordBlank(${li},${wi},this)"
+        title="${selected ? 'Click to unblank' : 'Click to blank'}"
+      >${escapeHtml(w)}</span>`;
+    }).join(' ');
+    return `<div class="type-line" id="sel-line-${li}">
+      <span class="line-num">${li + 1}</span>
+      <span class="type-line-text" style="line-height:2.2">${wordSpans}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleWordBlank(li, wi, el) {
+  const key = `${li}-${wi}`;
+  selectedBlanks[key] = !selectedBlanks[key];
+  el.classList.toggle('word-blanked', selectedBlanks[key]);
+  el.title = selectedBlanks[key] ? 'Click to unblank' : 'Click to blank';
+}
+
+function typeSelectAll() {
+  if (!currentSong) return;
+  const lines = getSectionLines();
+  const offset = getSectionOffset();
+  lines.forEach((line, idx) => {
+    const li = idx + offset;
+    line.split(/\s+/).forEach((_, wi) => { selectedBlanks[`${li}-${wi}`] = true; });
+  });
+  renderWordSelector();
+}
+
+function typeSelectNone() {
+  selectedBlanks = {};
+  renderWordSelector();
+}
+
+function startTypePractice() {
+  const anySelected = Object.values(selectedBlanks).some(v => v);
+  if (!anySelected) { alert('Tap at least one word to blank it first.'); return; }
+  document.getElementById('type-select-phase').style.display = 'none';
+  document.getElementById('type-practice-phase').style.display = '';
+  document.getElementById('type-score-bar').style.display = 'none';
+  renderTypePractice();
+}
+
+function backToSelect() {
+  document.getElementById('type-select-phase').style.display = '';
+  document.getElementById('type-practice-phase').style.display = 'none';
+  renderWordSelector();
+}
+
+function renderTypePractice() {
+  const container = document.getElementById('lyric-lines-type');
+  const lines = getSectionLines();
+  const offset = getSectionOffset();
+  container.innerHTML = lines.map((line, idx) => {
+    const li = idx + offset;
+    const words = line.split(/\s+/);
+    const rendered = words.map((w, wi) => {
+      const key = `${li}-${wi}`;
+      if (selectedBlanks[key]) {
+        const wlen = Math.max(60, w.length * 11);
+        return `<input
+          type="text"
+          class="type-blank-input"
+          data-line="${li}"
+          data-word="${wi}"
+          data-answer="${escapeAttr(w)}"
+          style="width:${wlen}px"
+          placeholder="?"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          onkeydown="typeBlankKey(event,${li},${wi})"
+          oninput="typeBlankLive(this,${li},${wi})"
+        >`;
+      }
+      return `<span>${escapeHtml(w)}</span>`;
+    }).join(' ');
+    return `<div class="type-line" id="type-line-${li}">
+      <span class="line-num">${li + 1}</span>
+      <span class="type-line-text">${rendered}</span>
+    </div>`;
+  }).join('');
+  // Focus first blank
+  const first = document.querySelector('.type-blank-input');
+  if (first) setTimeout(() => first.focus(), 50);
+}
+
+function typeBlankKey(e, li, wi) {
+  if (e.key === 'Enter') {
+    const allInputs = [...document.querySelectorAll('.type-blank-input:not(.checked-correct)')];
+    const idx = allInputs.indexOf(e.target);
+    if (idx >= 0 && idx < allInputs.length - 1) allInputs[idx + 1].focus();
+  }
+}
+
+const typeDebounceTimers = {};
+
+function typeBlankLive(el, li, wi) {
+  const answer = el.dataset.answer;
+  const val = el.value.trim();
+
+  clearTimeout(typeDebounceTimers[`${li}-${wi}`]);
+
+  if (val === '') {
+    el.classList.remove('checked-correct', 'checked-wrong', 'checked-typing');
+    el.title = '';
+    updateTypeLiveScore();
+    return;
+  }
+
+  const exactMatch = val.toLowerCase() === answer.toLowerCase();
+
+  if (exactMatch) {
+    el.classList.remove('checked-wrong', 'checked-typing');
+    el.classList.add('checked-correct');
+    el.title = '✓';
+    updateTypeLiveScore();
+    setTimeout(() => {
+      const allInputs = [...document.querySelectorAll('.type-blank-input:not(.checked-correct)')];
+      if (allInputs.length > 0) allInputs[0].focus();
+    }, 300);
+  } else {
+    el.classList.remove('checked-correct', 'checked-wrong');
+    el.classList.add('checked-typing');
+    typeDebounceTimers[`${li}-${wi}`] = setTimeout(() => {
+      const current = el.value.trim();
+      if (current !== '' && current.toLowerCase() !== answer.toLowerCase()) {
+        el.classList.remove('checked-typing');
+        el.classList.add('checked-wrong');
+        el.title = `Answer: ${answer}`;
+        updateTypeLiveScore();
+      }
+    }, 800);
+  }
+}
+
+function checkTypedBlank(el) {
+  const answer = el.dataset.answer;
+  const val = el.value.trim();
+  el.classList.remove('checked-correct', 'checked-wrong', 'checked-typing');
+  if (val === '') return;
+  if (val.toLowerCase() === answer.toLowerCase()) {
+    el.classList.add('checked-correct');
+    el.title = '✓';
+  } else {
+    el.classList.add('checked-wrong');
+    el.title = `Answer: ${answer}`;
+  }
+}
+
+function updateTypeLiveScore() {
+  const inputs = [...document.querySelectorAll('.type-blank-input')];
+  const total = inputs.length;
+  const correct = inputs.filter(el => el.classList.contains('checked-correct')).length;
+  const wrong = inputs.filter(el => el.classList.contains('checked-wrong')).length;
+  const unanswered = total - correct - wrong;
+  if (correct + wrong === 0) { document.getElementById('type-score-bar').style.display = 'none'; return; }
+  const pct = Math.round((correct / total) * 100);
+  const color = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--accent)' : 'var(--red)';
+  const bar = document.getElementById('type-score-bar');
+  bar.style.display = '';
+  bar.innerHTML = `<span style="color:var(--green)">✓ ${correct}</span> &nbsp; <span style="color:var(--red)">✗ ${wrong}</span> &nbsp; <span style="color:var(--text3)">– ${unanswered} left</span> &nbsp;·&nbsp; <span style="color:${color};font-weight:500">${pct}%</span>`;
+}
+
+function checkAllTyped() {
+  document.querySelectorAll('.type-blank-input').forEach(el => checkTypedBlank(el));
+  updateTypeLiveScore();
+}
+
+// ── PERFORMANCE MODE ──
+function startPerformanceMode() {
+  if (!currentSong || currentSong.lyrics.length < 2) {
+    alert('Add at least 2 lines to use performance mode.'); return;
+  }
+  const lines = getSectionLines();
+  if (lines.length < 2) {
+    alert('Select at least 2 lines in your section to use performance mode.'); return;
+  }
+  perfLines = [...lines];
+  perfLineOffset = getSectionOffset();
+  perfIndex = 0;
+  perfCorrect = 0;
+  perfTotal = 0;
+  showScreen('perf-mode');
+  loadPerfLine();
+}
+
+function loadPerfLine() {
+  if (perfIndex >= perfLines.length) { showResults(); return; }
+  perfRevealed = false;
+  perfRetypeMode = false;
+  perfRetypeAnswer = '';
+  hidePerfDiff();
+  const prev = perfIndex > 0 ? perfLines[perfIndex - 1] : null;
+  document.getElementById('perf-cue').textContent = prev ? `↳ after: "${prev}"` : '— first line —';
+  document.getElementById('perf-prompt').textContent = 'What comes next?';
+  document.getElementById('perf-input').value = '';
+  document.getElementById('perf-input').className = 'perf-input';
+  document.getElementById('perf-feedback').textContent = '';
+  document.getElementById('perf-score').textContent = `${perfCorrect} / ${perfTotal}`;
+  const pct = (perfIndex / perfLines.length) * 100;
+  document.getElementById('perf-bar').style.width = pct + '%';
+  setTimeout(() => document.getElementById('perf-input').focus(), 50);
+}
+
+function perfKeydown(e) {
+  if (e.key === 'Enter') perfNext();
+}
+
+// ── PERF DIFF HIGHLIGHT ──
+function showPerfDiff(typed, correct) {
+  const diffEl = document.getElementById('perf-diff');
+  const typedWords = typed.trim().split(/\s+/).filter(Boolean);
+  const correctWords = correct.trim().split(/\s+/).filter(Boolean);
+  const maxLen = Math.max(typedWords.length, correctWords.length);
+
+  let html = '<div style="margin-bottom:4px;font-size:10px;letter-spacing:0.12em;color:rgba(255,255,255,0.35);text-transform:uppercase">You typed</div>';
+  // Typed row — highlight wrong words red, missing words as ghost blanks
+  html += '<div style="margin-bottom:8px">';
+  for (let i = 0; i < maxLen; i++) {
+    const tw = typedWords[i];
+    const cw = correctWords[i];
+    if (!tw) {
+      // missing word
+      html += `<span style="display:inline-block;background:rgba(224,112,112,0.15);border:0.5px dashed var(--red);border-radius:4px;color:rgba(224,112,112,0.5);padding:1px 8px;margin:2px 3px;min-width:40px">&nbsp;&nbsp;&nbsp;&nbsp;</span>`;
+    } else if (tw.toLowerCase() === (cw||'').toLowerCase()) {
+      // correct word
+      html += `<span style="color:rgba(255,255,255,0.55);margin:2px 3px">${escapeHtml(tw)}</span>`;
+    } else {
+      // wrong word
+      html += `<span style="background:rgba(224,112,112,0.2);border:0.5px solid var(--red);border-radius:4px;color:var(--red);padding:1px 6px;margin:2px 3px;text-decoration:line-through">${escapeHtml(tw)}</span>`;
+    }
+  }
+  html += '</div>';
+
+  html += '<div style="margin-bottom:4px;font-size:10px;letter-spacing:0.12em;color:rgba(255,255,255,0.35);text-transform:uppercase">Correct</div>';
+  // Correct row — highlight the words that were wrong in green
+  html += '<div>';
+  for (let i = 0; i < correctWords.length; i++) {
+    const tw = typedWords[i];
+    const cw = correctWords[i];
+    if (!tw || tw.toLowerCase() !== cw.toLowerCase()) {
+      html += `<span style="background:rgba(92,186,138,0.2);border:0.5px solid var(--green);border-radius:4px;color:var(--green);padding:1px 6px;margin:2px 3px;font-weight:500">${escapeHtml(cw)}</span>`;
+    } else {
+      html += `<span style="color:rgba(255,255,255,0.55);margin:2px 3px">${escapeHtml(cw)}</span>`;
+    }
+  }
+  html += '</div>';
+
+  diffEl.innerHTML = html;
+  diffEl.style.display = '';
+}
+
+function hidePerfDiff() {
+  const diffEl = document.getElementById('perf-diff');
+  diffEl.style.display = 'none';
+  diffEl.innerHTML = '';
+}
+
+function perfNext() {
+  const inputEl = document.getElementById('perf-input');
+  const input = inputEl.value.trim();
+
+  // ── Retype mode: user must type the correct answer exactly ──
+  if (perfRetypeMode) {
+    if (input.toLowerCase() === perfRetypeAnswer.toLowerCase()) {
+      // Typed it correctly — move on
+      hidePerfDiff();
+      perfRetypeMode = false;
+      perfRetypeAnswer = '';
+      perfIndex++;
+      loadPerfLine();
+    } else {
+      // Not right yet — shake and clear
+      inputEl.classList.add('perf-input');
+      inputEl.value = '';
+      document.getElementById('perf-feedback').textContent = `Type it exactly: ${perfRetypeAnswer}`;
+    }
+    return;
+  }
+
+  if (!input && !perfRevealed) return;
+  if (perfRevealed) { perfIndex++; loadPerfLine(); return; }
+
+  const correct = perfLines[perfIndex];
+  const similarity = fuzzyMatch(input, correct);
+  perfTotal++;
+  if (input.toLowerCase() === correct.toLowerCase()) {
+    perfCorrect++;
+    inputEl.className = 'perf-input correct';
+    document.getElementById('perf-feedback').textContent = '✓ Nice!';
+    lineKnown[perfIndex + perfLineOffset] = true;
+    perfIndex++;
+    setTimeout(() => { loadPerfLine(); }, 1000);
+  } else {
+    // Wrong — enter retype mode
+    inputEl.className = 'perf-input incorrect';
+    perfRetypeAnswer = correct;
+    showPerfDiff(input, correct);
+    document.getElementById('perf-feedback').textContent = `Type it correctly to continue ↓`;
+    setTimeout(() => {
+      inputEl.value = '';
+      inputEl.className = 'perf-input';
+      perfRetypeMode = true;
+      document.getElementById('perf-prompt').textContent = 'Now type it correctly ↓';
+      inputEl.focus();
+    }, 1000);
+  }
+}
+
+function perfSkip() {
+  if (perfRetypeMode) return; // can't skip while retyping
+  perfTotal++;
+  document.getElementById('perf-feedback').textContent = `→ ${perfLines[perfIndex]}`;
+  perfIndex++;
+  setTimeout(() => loadPerfLine(), 1200);
+}
+
+function perfReveal() {
+  if (perfRetypeMode) return; // can't reveal while retyping
+  perfRevealed = true;
+  document.getElementById('perf-feedback').textContent = perfLines[perfIndex];
+  document.getElementById('perf-prompt').textContent = 'Read it, then press Next';
+}
+
+function exitPerf() {
+  showScreen('practice');
+  setMode('read');
+}
+
+function showResults() {
+  const pct = perfTotal > 0 ? Math.round((perfCorrect / perfTotal) * 100) : 0;
+  document.getElementById('res-score').textContent = pct + '%';
+  const msgs = [
+    [90, 'Stage Ready', 'You know this cold. Go perform it.'],
+    [70, 'Almost There', 'A few more runs and you\'ll nail it live.'],
+    [50, 'Getting There', 'Keep at it — the lyrics are sinking in.'],
+    [0, 'Keep Practicing', 'Repetition is the way. You\'ll get there.']
+  ];
+  const msg = msgs.find(([t]) => pct >= t);
+  document.getElementById('res-title').textContent = msg[1];
+  document.getElementById('res-sub').textContent = msg[2];
+  const dots = document.getElementById('mastery-dots');
+  dots.innerHTML = perfLines.map((_, idx) => {
+    const realIdx = idx + perfLineOffset;
+    const cls = lineKnown[realIdx] ? 'green' : 'red';
+    return `<div class="mastery-dot ${cls}" title="${escapeAttr(perfLines[idx])}"></div>`;
+  }).join('');
+  document.getElementById('perf-bar').style.width = '100%';
+  showScreen('results');
+}
+
+function retryPerf() {
+  startPerformanceMode();
+}
+
+// ── FUZZY MATCH ──
+function fuzzyMatch(a, b) {
+  const clean = s => s.toLowerCase().replace(/[^\w\u4e00-\u9fff\u3400-\u4dbf]/g, '');
+  const ca = clean(a), cb = clean(b);
+  if (!ca || !cb) return 0;
+  if (ca === cb) return 1;
+  // Simple char overlap
+  const aChars = new Set(ca.split(''));
+  const bChars = new Set(cb.split(''));
+  let overlap = 0;
+  aChars.forEach(c => { if (bChars.has(c)) overlap++; });
+  return (overlap * 2) / (aChars.size + bChars.size);
+}
+
+// ── AUDIO ──
+function loadAudioFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const player = document.getElementById('audio-player');
+  player.src = url;
+  document.getElementById('audio-controls').style.display = 'flex';
+  player.ontimeupdate = updateAudioProgress;
+  player.onended = () => { document.getElementById('play-btn').textContent = '▶'; };
+}
+
+function togglePlay() {
+  const player = document.getElementById('audio-player');
+  if (!player.src) return;
+  if (player.paused) {
+    player.play();
+    document.getElementById('play-btn').textContent = '⏸';
+  } else {
+    player.pause();
+    document.getElementById('play-btn').textContent = '▶';
+  }
+}
+
+function updateAudioProgress() {
+  const player = document.getElementById('audio-player');
+  if (!player.duration) return;
+  const pct = (player.currentTime / player.duration) * 100;
+  document.getElementById('audio-fill').style.width = pct + '%';
+  document.getElementById('audio-time').textContent = formatTime(player.currentTime);
+}
+
+function seekAudio(e) {
+  const player = document.getElementById('audio-player');
+  if (!player.duration) return;
+  const bar = document.getElementById('audio-progress');
+  const rect = bar.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  player.currentTime = pct * player.duration;
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+function resetAudio() {
+  const player = document.getElementById('audio-player');
+  player.pause();
+  player.src = '';
+  document.getElementById('audio-controls').style.display = 'none';
+  document.getElementById('play-btn').textContent = '▶';
+}
+
+// ── RECORDING ──
+async function toggleRecording() {
+  const btn = document.getElementById('rec-btn');
+  if (!isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        const player = document.getElementById('audio-player');
+        player.src = url;
+        document.getElementById('audio-controls').style.display = 'flex';
+        player.ontimeupdate = updateAudioProgress;
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      btn.textContent = '⏹ Stop';
+      btn.classList.add('recording');
+    } catch (e) {
+      alert('Microphone access denied. Please allow mic access and try again.');
+    }
+  } else {
+    mediaRecorder.stop();
+    isRecording = false;
+    btn.textContent = '⏺ Record';
+    btn.classList.remove('recording');
+  }
+}
+
+// ── UTILS ──
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escapeAttr(s) {
+  return s.replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+
+// ── INIT ──
+renderHome();
+</script>
+</body>
+</html>
